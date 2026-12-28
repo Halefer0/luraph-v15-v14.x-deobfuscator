@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "Deobfuscator/deobf/build_luau.py"
+      - "Deobfuscator/deobf/obfuscators/luraph_v14_9/devirt.py"
       - ".github/workflows/deobfuscate-zynix.yml"
 
 permissions:
