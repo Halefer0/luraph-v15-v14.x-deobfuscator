@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest run for this branch; successive code commits should
+# not waste runner time validating obsolete intermediate revisions.
+concurrency:
+  group: zynix-deobfuscation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deobfuscate:
     runs-on: ubuntu-latest
