@@ -813,14 +813,27 @@ class Interp:
             return self.eval(node["expr"], scope)
         if t == "AstExprIndexExpr":
             obj = self.eval(node["expr"], scope)
+            obj_read = getattr(self.L, "last_local_read", None)
             if obj is None:
                 raise Unsupported("index nil @%s" % node["location"])
-            return self.index(obj, self.eval(node["index"], scope))
+            key = self.eval(node["index"], scope)
+            key_read = getattr(self.L, "last_local_read", None)
+            value = self.index(obj, key)
+            self.L.last_index_read = (node.get("location"), type(obj).__name__,
+                                      getattr(obj, "tid", None), repr(key),
+                                      repr(value), obj_read, key_read)
+            return value
         if t == "AstExprIndexName":
             obj = self.eval(node["expr"], scope)
+            obj_read = getattr(self.L, "last_local_read", None)
             if obj is None:
                 raise Unsupported("index nil @%s" % node["location"])
-            return self.index(obj, node["index"].encode("latin-1"))
+            key = node["index"].encode("latin-1")
+            value = self.index(obj, key)
+            self.L.last_index_read = (node.get("location"), type(obj).__name__,
+                                      getattr(obj, "tid", None), repr(key),
+                                      repr(value), obj_read)
+            return value
         if t == "AstExprCall":
             r = self.eval_call(node, scope)
             return r.first() if isinstance(r, Multi) else r
