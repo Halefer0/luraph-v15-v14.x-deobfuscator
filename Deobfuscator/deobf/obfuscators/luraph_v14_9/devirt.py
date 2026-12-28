@@ -1410,7 +1410,7 @@ class ProtoLifter:
                 ov = self.cur_ov() if self.ov_base is not None else None
                 print("[trace] READ tid=%s key=%r base=%r overlay=%r path=%r" %
                       (obj.tid, key, obj.get(key),
-                       ov.get((id(obj), S.norm_key(key))) if ov is not None else None,
+                       ov.get((id(obj), S.norm_key(key)), obj.get(key)) if ov is not None else None,
                        self.dump.paths().get(obj.tid)), file=sys.stderr)
             if is_sym(key) and obj is self.vmobj and isinstance(key, Index) and isinstance(key.key, Index) \
                     and key.key.obj == key.obj and isinstance(key.key.key, Const):
@@ -1515,7 +1515,7 @@ class ProtoLifter:
                 and S.norm_key(key) == 51):
             print("[trace] WRITE tid=%s key=%r value=%r base=%r overlay=%r path=%r" %
                   (obj.tid, key, v, obj.get(key),
-                   self.cur_ov().get((id(obj), S.norm_key(key)))
+                   self.cur_ov().get((id(obj), S.norm_key(key)), obj.get(key))
                    if self.ov_base is not None else None,
                    self.dump.paths().get(obj.tid)), file=sys.stderr)
         if isinstance(obj, RegFile):
