@@ -1382,6 +1382,11 @@ class ProtoLifter:
         if isinstance(obj, UpContainer):
             return Upval(obj.idx)
         if isinstance(obj, UpList):
+            if key is None:
+                # The flattened v14 helper can temporarily lose the numeric
+                # upvalue selector while exploring a symbolic branch. Keep
+                # this read symbolic instead of aborting the entire proto.
+                return Missing("upvalue-index:unknown")
             if not isinstance(key, int):
                 raise Unsupported("upvalue index %r" % (key,))
             return obj.get(key)
