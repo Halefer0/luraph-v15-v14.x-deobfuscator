@@ -564,11 +564,15 @@ class Interp:
         key = local["location"]
         sp = self.L.special.get(key)
         if sp is not None:
-            return self.L.special_get(sp, self)
+            value = self.L.special_get(sp, self)
+            self.L.last_local_read = (local["name"], key, "special", repr(sp), repr(value))
+            return value
         s = scope.lookup(key)
         if s is None:
             raise Unsupported("unbound local %s@%s" % (local["name"], key))
-        return s.vars[key]
+        value = s.vars[key]
+        self.L.last_local_read = (local["name"], key, "scope", repr(value))
+        return value
 
     def setvar(self, scope, local, v):
         key = local["location"]
@@ -832,8 +836,13 @@ class Interp:
                 a = self.eval(node["left"], scope)
                 return a if self.cond_true(a) else self.eval(node["right"], scope)
             left = self.eval(node["left"], scope)
+            left_read = getattr(self.L, "last_local_read", None)
             right = self.eval(node["right"], scope)
-            self.L.last_binop = (op, node.get("location"), node["left"].get("type"), node["right"].get("type"))
+            right_read = getattr(self.L, "last_local_read", None)
+            self.L.last_binop = (op, node.get("location"),
+                                 node["left"].get("type"), node["right"].get("type"),
+                                 node["left"].get("local"), node["right"].get("local"),
+                                 left_read, right_read)
             return self.binop(op, left, right)
         if t == "AstExprUnary":
             return self.unop(node["op"], self.eval(node["expr"], scope))
