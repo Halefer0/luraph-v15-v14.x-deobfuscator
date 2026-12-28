@@ -3173,7 +3173,10 @@ class Program:
         self.globals = g
 
     def vm_of(self, cap):
-        tag = cap.get("__maker").decode("latin-1")
+        maker = cap.get("__maker")
+        if not isinstance(maker, bytes):
+            raise Unsupported("captured prototype has no __maker VM tag")
+        tag = maker.decode("latin-1")
         if tag not in self.vms:
             raise Unsupported("no source for VM %s (a loadstring'd chunk that was not saved?)" % tag)
         return self.vms[tag]
