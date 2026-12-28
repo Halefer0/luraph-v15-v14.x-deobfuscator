@@ -26,7 +26,7 @@ jobs:
           for tool in g++ cmake git curl; do
             command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
           done
-          if [ "\${#missing[@]}" -gt 0 ]; then
+          if [ "${#missing[@]}" -gt 0 ]; then
             sudo apt-get update
             sudo apt-get install -y build-essential cmake git curl
           fi
@@ -37,7 +37,7 @@ jobs:
           path: |
             Deobfuscator/deobf/.cache/luau-0.739
             Deobfuscator/deobf/bin
-          key: luau-0.739-ubuntu-\${{ hashFiles('Deobfuscator/deobf/build_luau.py') }}
+          key: luau-0.739-ubuntu-${{ hashFiles('Deobfuscator/deobf/build_luau.py') }}
           restore-keys: |
             luau-0.739-ubuntu-
 
