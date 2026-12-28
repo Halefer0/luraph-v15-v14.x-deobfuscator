@@ -1408,10 +1408,11 @@ class ProtoLifter:
             trace_path = self.dump.paths().get(obj.tid)
             if trace_path == [3, "q"]:
                 ov = self.cur_ov() if self.ov_base is not None else None
-                print("[trace] Q-READ tid=%s key=%r base=%r overlay=%r path=%r" %
+                print("[trace] Q-READ tid=%s key=%r base=%r overlay=%r path=%r ast=%r binop=%r" %
                       (obj.tid, key, obj.get(key),
                        ov.get((id(obj), S.norm_key(key)), obj.get(key)) if ov is not None else None,
-                       trace_path), file=sys.stderr)
+                       trace_path, getattr(it, "last_index_read", None),
+                       getattr(self, "last_binop", None)), file=sys.stderr)
             if is_sym(key) and obj is self.vmobj and isinstance(key, Index) and isinstance(key.key, Index) \
                     and key.key.obj == key.obj and isinstance(key.key.key, Const):
                 # the maker of a proto computed at runtime (`vmobj[P[P[k]]]`,
