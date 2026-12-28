@@ -65,4 +65,5 @@ jobs:
             work/
             Deobfuscator/deobf/.zynix-reanimate.luraph_v14_9_work/
           if-no-files-found: warn
+          include-hidden-files: true
           retention-days: 7
