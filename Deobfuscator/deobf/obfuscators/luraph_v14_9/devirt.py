@@ -1405,6 +1405,13 @@ class ProtoLifter:
                 return Upval(obj.idx)
             return Index(self.as_expr(obj), self.as_expr(key))
         if isinstance(obj, LTable):
+            if (os.environ.get("DEVIRT_TRACE_TID") == str(obj.tid)
+                    and S.norm_key(key) == 51):
+                ov = self.cur_ov() if self.ov_base is not None else None
+                print("[trace] READ tid=%s key=%r base=%r overlay=%r path=%r" %
+                      (obj.tid, key, obj.get(key),
+                       ov.get((id(obj), S.norm_key(key))) if ov is not None else None,
+                       self.dump.paths().get(obj.tid)), file=sys.stderr)
             if is_sym(key) and obj is self.vmobj and isinstance(key, Index) and isinstance(key.key, Index) \
                     and key.key.obj == key.obj and isinstance(key.key.key, Const):
                 # the maker of a proto computed at runtime (`vmobj[P[P[k]]]`,
@@ -1503,6 +1510,13 @@ class ProtoLifter:
     def newindex(self, obj, key, v, it):
         if isinstance(key, Multi):
             key = key.first()
+        if (isinstance(obj, LTable)
+                and os.environ.get("DEVIRT_TRACE_TID") == str(obj.tid)):
+            print("[trace] WRITE tid=%s key=%r value=%r base=%r overlay=%r path=%r" %
+                  (obj.tid, key, v, obj.get(key),
+                   self.cur_ov().get((id(obj), S.norm_key(key)))
+                   if self.ov_base is not None else None,
+                   self.dump.paths().get(obj.tid)), file=sys.stderr)
         if isinstance(obj, RegFile):
             if is_sym(key):
                 arr = self.reg_array(key)
