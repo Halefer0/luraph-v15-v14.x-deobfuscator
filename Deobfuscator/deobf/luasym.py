@@ -659,13 +659,11 @@ class Interp:
             a = self.eval(st["from"], scope)
             b = self.eval(st["to"], scope)
             c = self.eval(st["step"], scope) if st.get("step") else 1
-            if a is None or b is None or c is None:
-                raise Unsupported("numeric for with unknown bounds")
-            if is_sym(a) or is_sym(b) or is_sym(c):
-                # Recovery mode: preserve one symbolic iteration so the lifter
-                # can continue through VM setup code instead of discarding the
-                # entire prototype. This is intentionally marked as partial:
-                # it does not claim to enumerate an unknown runtime range.
+            if a is None or b is None or c is None or is_sym(a) or is_sym(b) or is_sym(c):
+                # Unknown bounds are not a reason to discard the whole
+                # prototype. Preserve one explicitly symbolic iteration.
+                # This is a partial path, not an assertion about the runtime
+                # range or the number of iterations.
                 inner = Scope(scope)
                 inner.vars[st["var"]["location"]] = Pseudo("numeric_for", 0)
                 try:
