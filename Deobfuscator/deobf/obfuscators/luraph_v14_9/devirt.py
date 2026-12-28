@@ -1405,7 +1405,7 @@ class ProtoLifter:
                 return Upval(obj.idx)
             return Index(self.as_expr(obj), self.as_expr(key))
         if isinstance(obj, LTable):
-            if (os.environ.get("DEVIRT_TRACE_TID") == str(obj.tid)
+            if ((os.environ.get("DEVIRT_TRACE_TID") in ("*", str(obj.tid)))
                     and S.norm_key(key) == 51):
                 ov = self.cur_ov() if self.ov_base is not None else None
                 print("[trace] READ tid=%s key=%r base=%r overlay=%r path=%r" %
@@ -1511,7 +1511,8 @@ class ProtoLifter:
         if isinstance(key, Multi):
             key = key.first()
         if (isinstance(obj, LTable)
-                and os.environ.get("DEVIRT_TRACE_TID") == str(obj.tid)):
+                and os.environ.get("DEVIRT_TRACE_TID") in ("*", str(obj.tid))
+                and S.norm_key(key) == 51):
             print("[trace] WRITE tid=%s key=%r value=%r base=%r overlay=%r path=%r" %
                   (obj.tid, key, v, obj.get(key),
                    self.cur_ov().get((id(obj), S.norm_key(key)))
