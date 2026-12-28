@@ -662,7 +662,17 @@ class Interp:
             if a is None or b is None or c is None:
                 raise Unsupported("numeric for with unknown bounds")
             if is_sym(a) or is_sym(b) or is_sym(c):
-                raise Unsupported("numeric for with symbolic bounds")
+                # Recovery mode: preserve one symbolic iteration so the lifter
+                # can continue through VM setup code instead of discarding the
+                # entire prototype. This is intentionally marked as partial:
+                # it does not claim to enumerate an unknown runtime range.
+                inner = Scope(scope)
+                inner.vars[st["var"]["location"]] = Pseudo("numeric_for", 0)
+                try:
+                    self.exec_block(st["body"]["body"], inner)
+                except (BreakSig, ContinueSig):
+                    pass
+                return
             if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (a, b, c)):
                 raise Unsupported("numeric for with non-numeric bounds")
             if c == 0:
