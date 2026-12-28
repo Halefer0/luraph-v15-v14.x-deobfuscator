@@ -20,10 +20,26 @@ jobs:
       - name: Checkout fork
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Ensure build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build git curl
+          missing=()
+          for tool in g++ cmake git curl; do
+            command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+          done
+          if [ "\${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y build-essential cmake git curl
+          fi
+
+      - name: Restore Luau build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            Deobfuscator/deobf/.cache/luau-0.739
+            Deobfuscator/deobf/bin
+          key: luau-0.739-ubuntu-\${{ hashFiles('Deobfuscator/deobf/build_luau.py') }}
+          restore-keys: |
+            luau-0.739-ubuntu-
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -42,7 +58,13 @@ jobs:
 
       - name: Build Linux Luau runtime
         working-directory: Deobfuscator/deobf
-        run: python3 build_luau.py --portable
+        run: |
+          mkdir -p .cache
+          if [ -x bin/luau ] && [ -x bin/luau-ast ]; then
+            echo "Using cached Luau binaries"
+          else
+            python3 build_luau.py --portable --src .cache/luau-0.739
+          fi
 
       - name: Run Luraph 14.9 devirtualizer
         working-directory: Deobfuscator/deobf
