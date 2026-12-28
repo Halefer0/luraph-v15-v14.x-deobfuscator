@@ -95,6 +95,13 @@ if not getattr(S.Interp, "_luraph_v14_nil_arith_patch", False):
             aa = a if a is not None else Missing("arith-left")
             bb = b if b is not None else Missing("arith-right")
             return self.L.sym_binop(op, aa, bb)
+        if op in ("CompareLt", "CompareLe", "CompareGt", "CompareGe") and (a is None or b is None):
+            # A nil operand in a flattened VM helper can be a capture-time hole:
+            # preserve it as an unknown symbolic value so the CFG walker forks
+            # instead of aborting the entire proto at the first comparison.
+            aa = a if a is not None else Missing("compare-left")
+            bb = b if b is not None else Missing("compare-right")
+            return self.L.sym_binop(op, aa, bb)
         return _v14_orig_binop(self, op, a, b)
 
     S.Interp.binop = _v14_binop
