@@ -1593,10 +1593,11 @@ class ProtoLifter:
         self.ov.set(key, v, base)
 
     def check_decision(self, cond):
-        # (forking both ways here in request walks was tried: same functions
-        # per round on StealAnEgg, but walks into junk code; not worth it)
-        if any(isinstance(x, Missing) and not isinstance(x, NilIndex) for x in walk_expr(cond)):
-            raise Unsupported("needs a constant that is not decoded yet")
+        missing = [x.slot for x in walk_expr(cond)
+                   if isinstance(x, Missing) and not isinstance(x, NilIndex)]
+        if missing:
+            raise Unsupported("needs a constant that is not decoded yet; condition=%s; missing=%s" %
+                              (fmt_expr(cond), sorted(set(missing))))
 
     def value_of(self, v):
         """Value for an IR assignment: expressions, constants, closures, lists."""
