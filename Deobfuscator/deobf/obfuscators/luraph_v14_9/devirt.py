@@ -1413,6 +1413,22 @@ class ProtoLifter:
                        ov.get((id(obj), S.norm_key(key)), obj.get(key)) if ov is not None else None,
                        trace_path, getattr(it, "last_index_read", None),
                        getattr(self, "last_binop", None)), file=sys.stderr)
+                if key == 51:
+                    siblings = []
+                    for tid2, path2 in self.dump.paths().items():
+                        if len(path2) == 2 and path2[0] == 3:
+                            tab2 = self.dump.tables.get(tid2)
+                            if tab2 is not None:
+                                raw2 = self.dump.raw.get("tables", {}).get(str(tid2), {})
+                                base2 = tab2.get(key)
+                                over2 = ov.get((id(tab2), S.norm_key(key)), base2) if ov is not None else base2
+                                siblings.append((path2[1], tid2, base2, over2,
+                                                 tid2 in self.dump.lazy,
+                                                 bool(raw2.get("mt")), bool(raw2.get("mtf")),
+                                                 tab2.get(0)))
+                    print("[trace] Q-SIBLINGS key=51 %r" % (siblings,), file=sys.stderr)
+                    print("[trace] Q-META lazy=%r keys=%r" %
+                          (obj.tid in self.dump.lazy, sorted(obj.h.keys(), key=repr)), file=sys.stderr)
             if is_sym(key) and obj is self.vmobj and isinstance(key, Index) and isinstance(key.key, Index) \
                     and key.key.obj == key.obj and isinstance(key.key.key, Const):
                 # the maker of a proto computed at runtime (`vmobj[P[P[k]]]`,
