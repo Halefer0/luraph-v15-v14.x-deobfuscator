@@ -70,7 +70,7 @@ jobs:
           out = Path('../../work/vm-listings')
           out.mkdir(parents=True, exist_ok=True)
           data = json.loads(dump.read_text())
-          env = dict(os.environ, DEVIRT_TB='1', DEVIRT_DEBUG='1')
+          env = dict(os.environ, DEVIRT_TB='1', DEVIRT_DEBUG='1', DEVIRT_TRACE_TID='*')
           script = 'obfuscators/luraph_v14_9/devirt.py'
           for pid in data.get('protos', {}):
               target = out / ('proto-' + str(pid) + '.txt')
