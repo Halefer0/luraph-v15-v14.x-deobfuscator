@@ -114,7 +114,37 @@ jobs:
           with (out / 'all-partial.log').open('w') as fp:
               subprocess.run([sys.executable, script, str(src), str(dump), '--all', '../../work/all-partial.lua', '--allow-partial'],
                              stdout=fp, stderr=subprocess.STDOUT, env=partial_env)
-          print('Captured', len(data.get('protos', {})), 'proto listings')
+          # Batch inventory: summarize every per-instruction failure from
+          # raw walks and every terminal exception from full lifts.
+          from collections import Counter, defaultdict
+          counts = Counter()
+          affected = defaultdict(list)
+          for p in sorted(out.glob('proto-*.txt')):
+              if '-lift' in p.name:
+                  continue
+              for line in p.read_text(errors='replace').splitlines():
+                  marker = '  !! '
+                  if marker in line:
+                      msg = line.split(marker, 1)[1].strip()
+                      counts[msg] += 1
+                      if p.name not in affected[msg]:
+                          affected[msg].append(p.name)
+          for p in sorted(lifts.glob('*.txt')):
+              lines = p.read_text(errors='replace').splitlines()
+              for line in lines:
+                  if any(x in line for x in ('luasym.Unsupported:', 'AttributeError:', 'TypeError:', 'KeyError:', 'IndexError:', 'WalkIncomplete:')):
+                      msg = line.strip()
+                      counts[msg] += 1
+                      if p.name not in affected[msg]:
+                          affected[msg].append(p.name)
+          report = ['LURAPH V14.9 BATCH DIAGNOSTICS',
+                    'Captured prototypes: %d' % len(data.get('protos', {})),
+                    'Distinct failure signatures: %d' % len(counts), '']
+          for msg, n in counts.most_common():
+              report.append('[%d] %s' % (n, msg))
+              report.append('    prototypes: ' + ', '.join(affected[msg]))
+          (out / 'diagnostic-summary.txt').write_text('\\n'.join(report) + '\\n')
+          print('Captured', len(data.get('protos', {})), 'proto listings; summarized', len(counts), 'failure signatures')
           PY
 
       - name: Upload deobfuscation result and diagnostics
