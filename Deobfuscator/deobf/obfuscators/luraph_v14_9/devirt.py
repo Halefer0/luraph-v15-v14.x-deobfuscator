@@ -1452,9 +1452,11 @@ class ProtoLifter:
                     # a closure op reading its not yet decoded proto
                     # (`P[P[1]]`): requested already, walk on
                     return Missing(None)
-                if os.environ.get("DEVIRT_TB"):
-                    print("   table tid=%s path=%s items=%s" % (obj.tid, self.dump.paths().get(obj.tid), str(list(obj.h.items())[:12])), file=sys.stderr)
-                raise Unsupported("symbolic index into a concrete VM table (key %s)" % fmt_expr(key))
+                # The table itself is a captured constant table.  When its
+                # selector is symbolic, preserve the lookup as a Luau expression
+                # over a literal copy instead of aborting the whole prototype.
+                # Exact symbolic writes are still resolved by the map above.
+                return Index(self.value_of(obj), self.as_expr(key))
             v = obj.get(key)
             if self.ov_base is not None and obj.tid is not None:
                 v = self.cur_ov().get((id(obj), S.norm_key(key)), v)
@@ -1739,9 +1741,11 @@ class ProtoLifter:
         if name in S.CONCRETE:
             vals = a.items
             if a.tail is not None or any(is_sym(x) or isinstance(x, (SymList, Multi)) for x in vals):
-                if name.startswith("bit32.") and a.tail is None and all(is_sym(x) or isinstance(x, int) for x in vals):
-                    # a handler for the script's own bit32 call (`x = bit32.bxor(y, K)`
-                    # compiled into a dedicated opcode): the real call
+                if name.startswith("bit32.") and a.tail is None:
+                    # Keep the real Luau bit32 operation when one or more
+                    # operands are symbolic (including unresolved captures).
+                    # Lowering it as a call preserves runtime semantics instead
+                    # of requiring the devirtualizer to know every operand.
                     t = self.new_temp()
                     self.emit(CallStmt(t, Global(name), Multi([self.value_of(x) for x in vals])))
                     return Multi([], TempTail(t))
