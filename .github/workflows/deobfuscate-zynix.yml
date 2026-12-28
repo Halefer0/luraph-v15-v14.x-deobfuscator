@@ -2,6 +2,10 @@ name: Deobfuscate Zynix Reanimate (Luraph 14.9)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "Deobfuscator/deobf/build_luau.py"
+      - ".github/workflows/deobfuscate-zynix.yml"
 
 permissions:
   contents: read
