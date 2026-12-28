@@ -63,6 +63,10 @@ jobs:
           if [ -x bin/luau ] && [ -x bin/luau-ast ]; then
             echo "Using cached Luau binaries"
           else
+            if [ ! -f .cache/luau-0.739/VM/src/lveclib.cpp ]; then
+              rm -rf .cache/luau-0.739
+              git clone -q --depth 1 --branch 0.739 https://github.com/luau-lang/luau.git .cache/luau-0.739
+            fi
             python3 build_luau.py --portable --src .cache/luau-0.739
           fi
 
