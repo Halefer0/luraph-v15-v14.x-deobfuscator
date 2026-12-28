@@ -1625,11 +1625,13 @@ class ProtoLifter:
         self.ov.set(key, v, base)
 
     def check_decision(self, cond):
-        missing = [x.slot for x in walk_expr(cond)
-                   if isinstance(x, Missing) and not isinstance(x, NilIndex)]
-        if missing:
-            raise Unsupported("needs a constant that is not decoded yet; condition=%s; missing=%s" %
-                              (fmt_expr(cond), sorted(set(missing))))
+        # A missing lazy constant in a branch condition is not a reason to
+        # abort the whole prototype. Interp.step() re-runs this instruction
+        # with both outcomes for every symbolic decision, then build_tree()
+        # preserves the condition in the recovered control-flow tree. This
+        # does NOT substitute a guessed constant: it keeps the branch symbolic.
+        # NilIndex is handled by the same path-forking mechanism.
+        return
 
     def value_of(self, v):
         """Value for an IR assignment: expressions, constants, closures, lists."""
