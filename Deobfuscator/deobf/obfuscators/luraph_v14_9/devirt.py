@@ -813,6 +813,7 @@ class ProtoLifter:
         self.tcount = 0
         self.proto_arrays = set()
         self.reg_arrays = set()      # bases of register-resident arrays (see reg_array)
+        self.dynamic_regs = False  # unresolved dynamic register indices use a coherent table
         self.children = []
         self.requests = set()
         self.jump_regs = set()
@@ -1114,12 +1115,14 @@ class ProtoLifter:
         (fetched.lua: two 256-entry tables at 6 and 262). Lifted as a table
         `Reg(REG_ARRAY + base)` indexed by e, declared `{}` at entry."""
         if not (isinstance(key, S.Bin) and key.op == "Add"):
-            return None
+            self.dynamic_regs = True
+            return Global("__luraph_registers"), self.as_expr(key)
         a, b = key.a, key.b
         if isinstance(b, Const) and isinstance(b.v, int) and not isinstance(b.v, bool):
             a, b = b, a
         if not (isinstance(a, Const) and isinstance(a.v, int) and not isinstance(a.v, bool)):
-            return None
+            self.dynamic_regs = True
+            return Global("__luraph_registers"), self.as_expr(key)
         self.reg_arrays.add(a.v)
         return Reg(REG_ARRAY + a.v), b
 
@@ -3476,7 +3479,8 @@ class FunctionLifter:
             k0 = s0.key(vm.kstack_link)
             for k, node in order:
                 if k == k0:
-                    node.stmts[0:0] = [Assign(Reg(REG_ARRAY + b), S.NewTable()) for b in sorted(lf.reg_arrays)]
+                    node.stmts[0:0] = ([Assign(Global("__luraph_registers"), S.NewTable())]
+                                          if lf.dynamic_regs else []) + [Assign(Reg(REG_ARRAY + b), S.NewTable()) for b in sorted(lf.reg_arrays)]
                     break
         frames = {}
         for c in lf.children:
