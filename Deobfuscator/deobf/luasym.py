@@ -831,7 +831,10 @@ class Interp:
             if op == "Or":
                 a = self.eval(node["left"], scope)
                 return a if self.cond_true(a) else self.eval(node["right"], scope)
-            return self.binop(op, self.eval(node["left"], scope), self.eval(node["right"], scope))
+            left = self.eval(node["left"], scope)
+            right = self.eval(node["right"], scope)
+            self.L.last_binop = (op, node.get("location"), node["left"].get("type"), node["right"].get("type"))
+            return self.binop(op, left, right)
         if t == "AstExprUnary":
             return self.unop(node["op"], self.eval(node["expr"], scope))
         if t == "AstExprIfElse":
