@@ -1,0 +1,51 @@
+name: Download Obfuscated Source
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "Direct URL of the complete Luau/Lua source"
+        required: true
+        type: string
+        default: "https://zynixscripts.net/raw/zynix-reanimate"
+      output_name:
+        description: "Name for the downloaded file (without path)"
+        required: true
+        type: string
+        default: "source.lua"
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download complete source without modifying it
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          set -euo pipefail
+          case "$OUTPUT_NAME" in
+            ""|*/*|*\\*) echo "Invalid output filename"; exit 1 ;;
+          esac
+          mkdir -p downloaded-source
+          curl --fail --location --silent --show-error \
+            --retry 3 --retry-all-errors \
+            --connect-timeout 20 --max-time 600 \
+            "$SOURCE_URL" \
+            --output "downloaded-source/$OUTPUT_NAME"
+          test -s "downloaded-source/$OUTPUT_NAME"
+          echo "Downloaded bytes: $(wc -c < "downloaded-source/$OUTPUT_NAME")"
+          echo "SHA-256:"
+          sha256sum "downloaded-source/$OUTPUT_NAME" | tee downloaded-source/SHA256SUMS.txt
+          file "downloaded-source/$OUTPUT_NAME" || true
+
+      - name: Upload untouched source as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-obfuscated-source
+          path: downloaded-source/
+          if-no-files-found: error
+          retention-days: 30
