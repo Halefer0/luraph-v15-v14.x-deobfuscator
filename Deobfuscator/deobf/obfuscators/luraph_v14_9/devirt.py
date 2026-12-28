@@ -99,8 +99,10 @@ if not getattr(S.Interp, "_luraph_v14_nil_arith_patch", False):
             # A nil operand in a flattened VM helper can be a capture-time hole:
             # preserve it as an unknown symbolic value so the CFG walker forks
             # instead of aborting the entire proto at the first comparison.
-            aa = a if a is not None else Missing("compare-left")
-            bb = b if b is not None else Missing("compare-right")
+            context = getattr(self.L, "last_binop", None)
+            suffix = "@%s" % (context,) if context is not None else ""
+            aa = a if a is not None else Missing("compare-left" + suffix)
+            bb = b if b is not None else Missing("compare-right" + suffix)
             return self.L.sym_binop(op, aa, bb)
         return _v14_orig_binop(self, op, a, b)
 
