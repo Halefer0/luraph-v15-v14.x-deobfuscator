@@ -579,7 +579,7 @@ class Interp:
                 return hit != neg
             self.L.check_decision(v)
             d = self.decide(v)
-            self.seen[key] = (d != neg)
+            self.seen[key] = d
             return d
         if isinstance(v, (SymList, Multi, RegFile, EnvTable, UpContainer)):
             return True
