@@ -848,14 +848,18 @@ class Interp:
             if op == "Or":
                 a = self.eval(node["left"], scope)
                 return a if self.cond_true(a) else self.eval(node["right"], scope)
+            self.L.last_index_read = None
             left = self.eval(node["left"], scope)
             left_read = getattr(self.L, "last_local_read", None)
+            left_index = getattr(self.L, "last_index_read", None)
+            self.L.last_index_read = None
             right = self.eval(node["right"], scope)
             right_read = getattr(self.L, "last_local_read", None)
+            right_index = getattr(self.L, "last_index_read", None)
             self.L.last_binop = (op, node.get("location"),
                                  node["left"].get("type"), node["right"].get("type"),
                                  node["left"].get("local"), node["right"].get("local"),
-                                 left_read, right_read)
+                                 left_read, right_read, left_index, right_index)
             return self.binop(op, left, right)
         if t == "AstExprUnary":
             return self.unop(node["op"], self.eval(node["expr"], scope))
