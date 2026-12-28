@@ -514,6 +514,26 @@ class Scope:
         return None
 
 
+def _decision_key(v):
+    """Stable structural identity for equivalent symbolic branch predicates."""
+    if isinstance(v, Expr):
+        return (type(v).__name__, tuple(sorted(
+            (k, _decision_key(x)) for k, x in v.__dict__.items()
+        )))
+    if isinstance(v, LTable):
+        return ("LTable", v.tid if v.tid is not None else id(v))
+    if isinstance(v, (tuple, list)):
+        return (type(v).__name__, tuple(_decision_key(x) for x in v))
+    if isinstance(v, dict):
+        return ("dict", tuple(sorted(
+            ((_decision_key(k), _decision_key(x)) for k, x in v.items()),
+            key=repr
+        )))
+    if isinstance(v, (str, bytes, int, float, bool, type(None))):
+        return v
+    return (type(v).__name__, id(v))
+
+
 class Interp:
     """Evaluates AST nodes. Hooks for the VM-specific parts:
       special[decl_key] -> "sink" (reads nil, writes ignored) or
@@ -548,12 +568,18 @@ class Interp:
             base, neg = v, False
             while isinstance(base, Un) and base.op == "Not":
                 base, neg = base.a, not neg
-            hit = self.seen.get(id(base))
-            if hit is not None and hit[0] is base:
-                return hit[1] != neg
+            # Flattened VM handlers often rebuild the same predicate as
+            # fresh Expr objects. Identity-only memoization treats each copy
+            # as an independent branch and causes exponential path growth.
+            # Structural keys keep repeated tests on the same predicate
+            # correlated, while genuinely different predicates still fork.
+            key = _decision_key(base)
+            hit = self.seen.get(key)
+            if hit is not None:
+                return hit != neg
             self.L.check_decision(v)
             d = self.decide(v)
-            self.seen[id(base)] = (base, d != neg)
+            self.seen[key] = (d != neg)
             return d
         if isinstance(v, (SymList, Multi, RegFile, EnvTable, UpContainer)):
             return True
