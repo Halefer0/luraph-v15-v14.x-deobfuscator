@@ -834,6 +834,10 @@ class ProtoLifter:
         # Keep writes/reads to that base coherent within this prototype rather
         # than turning the base into literal Lua nil.
         self.nil_shadow = {}
+        # Symbolic-key writes to captured VM tables are path-local. Keep them
+        # keyed by their normalized symbolic expression so a later identical
+        # read can recover the assigned value without corrupting static keys.
+        self.symbolic_table_writes = {}
         self.in_prologue = False
         self.cur_scope = None
         self.jstack = None           # LPH_JIT functions: the loop stack (JitFrame)
@@ -1441,6 +1445,9 @@ class ProtoLifter:
                 # LPH_ENCFUNC's decrypted function): the closure is that value
                 return RuntimeMaker()
             if is_sym(key):
+                sk = (id(obj), fmt_expr(key))
+                if sk in self.symbolic_table_writes:
+                    return self.symbolic_table_writes[sk]
                 if self.walk_only and any(isinstance(x, Missing) for x in walk_expr(key)):
                     # a closure op reading its not yet decoded proto
                     # (`P[P[1]]`): requested already, walk on
@@ -1591,7 +1598,10 @@ class ProtoLifter:
             return
         if isinstance(obj, LTable):
             if is_sym(key):
-                raise Unsupported("symbolic key store into a concrete VM table")
+                # Do not apply an unresolved key to the static decoded table.
+                # Preserve it as a path-local symbolic mutation instead.
+                self.symbolic_table_writes[(id(obj), fmt_expr(key))] = v
+                return
             if id(obj) in self.proto_arrays:
                 self.mutated = True
             if self.ov_base is not None and obj.tid is not None:
