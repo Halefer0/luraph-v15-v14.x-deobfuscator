@@ -1,0 +1,59 @@
+name: Candidate 2 - Static Luraph Peel
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "URL do script Luau protegido"
+        required: true
+        default: "https://zynixscripts.net/raw/zynix-reanimate"
+
+permissions:
+  contents: read
+
+jobs:
+  static-peel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Download static unpacker
+        run: |
+          git clone --depth 1 https://github.com/robloxscripter6245366542/roblox-lua-obscator.git candidate
+
+      - name: Download protected source (never execute)
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          curl --fail --location --retry 3 --max-time 120 "$SOURCE_URL" -o source.lua
+          sha256sum source.lua
+
+      - name: Run static peel only
+        id: peel
+        continue-on-error: true
+        run: |
+          python3 candidate/luraph-deobf/peel.py source.lua -o peeled 2>&1 | tee peel-report.txt
+          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize extracted stages
+        if: always()
+        run: |
+          {
+            echo "Static peel exit: ${{ steps.peel.outputs.exit_code }}"
+            echo
+            find peeled -maxdepth 1 -type f -printf '%f %s bytes\\n' 2>/dev/null || true
+          } >> peel-report.txt
+
+      - name: Upload static extraction
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luraph-candidate-2-static-peel
+          path: |
+            source.lua
+            peel-report.txt
+            peeled/
+          if-no-files-found: warn
+          retention-days: 30
