@@ -1,0 +1,64 @@
+name: Deobfuscate Zynix Reanimate (Luraph 14.9)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deobfuscate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build git curl
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download protected Lua directly
+        run: |
+          mkdir -p work
+          curl -fL --retry 3 --retry-delay 2 \
+            -A "Mozilla/5.0" \
+            "https://zynixscripts.net/raw/zynix-reanimate" \
+            -o work/zynix-reanimate.lua
+          test "$(wc -c < work/zynix-reanimate.lua)" -gt 100000
+          grep -q "Luraph Obfuscator v14.9" work/zynix-reanimate.lua
+
+      - name: Build Linux Luau runtime
+        working-directory: Deobfuscator/deobf
+        run: python3 build_luau.py --portable
+
+      - name: Run Luraph 14.9 devirtualizer
+        working-directory: Deobfuscator/deobf
+        run: |
+          python3 cli.py ../../work/zynix-reanimate.lua \
+            --engine 14.9 \
+            --output ../../work/zynix-reanimate-deobfuscated.lua \
+            --timeout 300 \
+            --budget 120 \
+            --devirt-rounds 400 \
+            --max-runs 20 \
+            --strings \
+            --debug \
+            --keep-work
+
+      - name: Upload deobfuscation result and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zynix-reanimate-luraph-14.9-result
+          path: |
+            work/
+            Deobfuscator/deobf/.zynix-reanimate.luraph_v14_9_work/
+          if-no-files-found: warn
+          retention-days: 7
