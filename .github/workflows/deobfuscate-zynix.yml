@@ -6,6 +6,7 @@ on:
     paths:
       - "Deobfuscator/deobf/build_luau.py"
       - "Deobfuscator/deobf/obfuscators/luraph_v14_9/devirt.py"
+      - "Deobfuscator/deobf/luasym.py"
       - ".github/workflows/deobfuscate-zynix.yml"
 
 permissions:
