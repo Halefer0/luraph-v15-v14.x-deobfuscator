@@ -3152,11 +3152,18 @@ class Program:
         self.dump.vm_names = {vm.maker["args"][0]["name"] for vm in self.vms.values()}
         # bind Lua function values of the VM object to their AST
         for cap in self.dump.protos.values():
+            # Some captured child prototypes (e.g. native/runtime closures)
+            # are not VM closures and therefore have no __maker tag.  They
+            # must not abort initialization of the other 33 valid prototypes.
             try:
-                e = cap.get(self.vm_of(cap).maker["args"][0]["name"])
+                vm = self.vm_of(cap)
+            except Unsupported:
+                continue
+            try:
+                e = cap.get(vm.maker["args"][0]["name"])
+                ctor = self.ctors[id(vm)]
             except (KeyError, AttributeError, IndexError):
                 continue
-            ctor = self.ctors[id(self.vm_of(cap))]
             if isinstance(e, LTable):
                 for k, v in e.h.items():
                     if isinstance(v, OpaqueFn) and v.node is None and k in ctor:
