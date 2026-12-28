@@ -1,0 +1,60 @@
+name: Candidate 1 - Static Luraph Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "URL do script Luau protegido"
+        required: true
+        default: "https://zynixscripts.net/raw/zynix-reanimate"
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Download candidate deobfuscator source
+        run: |
+          git clone --depth 1 https://github.com/caomod2077/Deobfuscator-Luraph-V15.git candidate
+
+      - name: Download protected source (no execution)
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          curl --fail --location --retry 3 --max-time 120 "$SOURCE_URL" -o source.lua
+          sha256sum source.lua
+
+      - name: Run static detector only
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const detector = require('./candidate/src/detect');
+          const source = fs.readFileSync('source.lua', 'latin1');
+          const result = detector.detect(source);
+          console.log('File: source.lua');
+          console.log('Detector:', result.plugin.name);
+          console.log('Label:', result.plugin.label);
+          console.log('Confidence:', result.confidence.toFixed(2));
+          console.log('Bytes:', Buffer.byteLength(source, 'latin1'));
+          fs.writeFileSync('static-report.txt',
+            'Detector: ' + result.plugin.name + '\n' +
+            'Label: ' + result.plugin.label + '\n' +
+            'Confidence: ' + result.confidence.toFixed(2) + '\n' +
+            'Bytes: ' + Buffer.byteLength(source, 'latin1') + '\n'
+          );
+          NODE
+
+      - name: Upload static check results
+        uses: actions/upload-artifact@v4
+        with:
+          name: luraph-candidate-static-check
+          path: |
+            source.lua
+            static-report.txt
+          retention-days: 30
